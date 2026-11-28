@@ -561,8 +561,39 @@
   line-height: 1.5;
 }
 
+.bl-bio-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s4);
+}
+
+.bl-chem-abs {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.bl-bio-actions {
+  margin-top: var(--s1);
+}
+
+.bl-bio-out {
+  margin: 0;
+  padding: var(--s3);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--primary);
+  white-space: pre-wrap;
+}
+
 @media (max-width: 1020px) {
-  .bl-grid {
+  .bl-grid,
+  .bl-bio-grid {
     grid-template-columns: 1fr;
   }
   .bl-arrays {
