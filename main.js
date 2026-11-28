@@ -4,6 +4,7 @@ import { initSymbio, symbioCommand, SYMBIO_HELP } from './symbio.js';
 import { initAether, aetherCommand } from './aether.js';
 import { initBay } from './bay.js';
 import { initBioLock } from './biolock.js';
+import { ChemFieldArticleV42, OsseousBioBioreactorV84, initBioreactor } from './bioreactor.js';
 
 (() => {
   // Built-in wording backup: if the translation service hasn't loaded (or never does),
@@ -409,6 +410,26 @@ import { initBioLock } from './biolock.js';
         line(t('term.lkb.next'));
         break;
       }
+      case 'chem': {
+        const a = ChemFieldArticleV42;
+        line(`${a.title.toUpperCase()} // v${a.version}`, 'l-head');
+        line(`Manifold: ${a.manifoldConstraint} · Carrier: ${a.carrierFrequencyHz.toLocaleString()} Hz · Coherence: ${(a.coherenceFloor * 100).toFixed(1)}%`, 'l-val');
+        line(`Entropy: ${a.metrics.entropyGradient} · Thermal: ${a.metrics.thermalLeakage} · ΔEa: ${a.metrics.activationEnergyReduction} · T: ${a.metrics.operatingTemperature}`, 'l-ok');
+        line(a.abstract);
+        break;
+      }
+      case 'bioreactor': {
+        const bio = new OsseousBioBioreactorV84();
+        const perf = bio.initializePerfusion();
+        const sasp = bio.filterSenescentSASP('CYD-04-LIVE');
+        const rad = bio.runRadiomicsPipeline();
+        line(`OSSEOUS BIO BIOREACTOR v8.4 // ${bio.bayId}`, 'l-head');
+        line(`Transit: ${bio.transitVelocity} · Scaffold: ${bio.scaffoldType} · Filter: ${bio.filtrationTopology}`, 'l-val');
+        line(`Perfusion: ${perf.perfusionRate} @ ${perf.acousticDriveHz.toLocaleString()} Hz · ${perf.vitrimerConservation} [${perf.status}]`, 'l-ok');
+        line(`SASP Blocked: ${sasp.saspCytokinesBlocked} · Ions: ${sasp.ionWavePacketsPassed.join(', ')} · Coherence: ${(sasp.coherenceFloor * 100).toFixed(1)}%`, 'l-val');
+        line(`Radiomics: ${rad.modalities.join(', ')} · Integrity: ${(rad.tissueIntegrity * 100).toFixed(2)}% · Aging: ${rad.cellularAgingRate}`, 'l-ok');
+        break;
+      }
       case 'links':
         line(t('term.links.title'), 'l-head');
         Object.values(CHANNELS).forEach((c) => linkLine(c.label, c.url));
@@ -550,6 +571,7 @@ import { initBioLock } from './biolock.js';
     // waits behind the rest of the landing page boot sequence.
     try { initBay({ t }); } catch (e) { console.warn('[OSSEOS] 3D bay unavailable', e); }
     try { initBioLock(); } catch (e) { console.warn('[OSSEOS] Bio-Lock unavailable', e); }
+    try { initBioreactor(); } catch (e) { console.warn('[OSSEOS] Bioreactor unavailable', e); }
     // Load the backup wording first, then wait briefly for translations
     await loadFallback();
     let tries = 0;
