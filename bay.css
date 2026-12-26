@@ -17,7 +17,10 @@
   --bay-text: #e2e8f0;
   --bay-dim: #64748b;
   --bay-soft: #94a3b8;
-  display: grid; grid-template-columns: 1fr 300px; grid-template-rows: 660px;
+  --bay-amber: #ffb454;
+  --bay-bone: #f1e4c8;
+  --bay-tissue: #c9787c;
+  display: grid; grid-template-columns: 1fr 300px; grid-template-rows: 660px auto;
   width: 100%; background: var(--bay-void); border: 1px solid var(--bay-border);
   border-radius: 14px; overflow: hidden; font-family: var(--font-mono); color: var(--bay-text);
 }
@@ -58,15 +61,39 @@
 .bay-foot .c { color: var(--bay-cyan); }
 .bay-foot .v { color: var(--bay-violet); }
 
+/* Five-step procedure */
+.proc { grid-column: 1 / -1; border-top: 1px solid var(--bay-border); background: var(--bay-panel); padding: 20px; }
+.proc-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.proc-play, .proc-reset { min-height: 44px; padding: 10px 18px; border-radius: 6px; font: inherit; font-size: 13px; cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
+.proc-play { min-width: 160px; font-weight: 700; color: var(--bay-void); background: var(--bay-cyan); border: 1px solid var(--bay-cyan); }
+.proc-play:hover { background: color-mix(in srgb, var(--bay-cyan) 82%, var(--bay-text)); }
+.proc-reset { color: var(--bay-soft); background: transparent; border: 1px solid var(--bay-steel); }
+.proc-reset:hover:not(:disabled) { color: var(--bay-text); border-color: var(--bay-soft); }
+.proc-reset:disabled { opacity: .45; cursor: not-allowed; }
+.proc-status { flex: 1 1 280px; margin: 0; font-size: 13px; line-height: 1.5; color: var(--bay-text); }
+.proc-track { height: 3px; margin: 18px 0 12px; background: var(--bay-border); overflow: hidden; }
+.proc-bar { display: block; height: 100%; background: var(--bay-cyan); transform: scaleX(0); transform-origin: left; }
+.proc-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.proc-step { width: 100%; min-height: 44px; padding: 8px 6px; border-radius: 6px; font: inherit; font-size: 12px; cursor: pointer; color: var(--bay-soft); background: var(--bay-card); border: 1px solid var(--bay-border); transition: color .2s, border-color .2s; }
+.proc-step:hover { color: var(--bay-text); border-color: var(--bay-steel); }
+.proc-step.is-done { color: var(--bay-bone); }
+.proc-step[aria-current="step"] { color: var(--bay-cyan); border-color: var(--bay-cyan); }
+.proc button:focus-visible { outline: 2px solid var(--bay-text); outline-offset: 2px; }
+
 @media (max-width: 860px) {
   .bay-section { padding: var(--s6) var(--s4); }
-  .bay { grid-template-columns: 1fr; grid-template-rows: 440px auto; }
+  .bay { grid-template-columns: minmax(0, 1fr); grid-template-rows: 440px auto auto; }
+  .proc { padding: 16px; }
+  .proc-status { flex-basis: 100%; min-height: 3em; }
   .bay-side { border-left: 0; border-top: 1px solid var(--bay-border); }
   .bay-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .bay-stat dd { font-size: 16px; }
   .bay-foot { flex-direction: row; justify-content: space-between; flex-wrap: wrap; }
 }
 @media (max-width: 420px) {
+  .proc-play { flex: 1; min-width: 0; }
+  .proc-steps { gap: 4px; }
+  .proc-step { font-size: 10px; padding: 8px 2px; }
   .bay-stats { grid-template-columns: 1fr 1fr; }
   .bay-stat.s { grid-column: 1 / -1; }
 }
