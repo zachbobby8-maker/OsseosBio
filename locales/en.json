@@ -1,6 +1,30 @@
 {
   "brand": { "name": "OSSEOS BIO" },
-  "nav": { "or": "3D Bay", "biolock": "Bio-Lock", "mission": "Mission", "engines": "Engines", "offerings": "Offerings", "terminal": "Terminal", "leaf": "Leaf Monitor", "symbio": "Symbio-CAD", "sectors": "Sectors", "channels": "Channels" },
+  "nav": { "or": "3D Bay", "biolock": "Bio-Lock", "mission": "Mission", "engines": "Engines", "offerings": "Offerings", "terminal": "Terminal", "leaf": "Leaf Monitor", "symbio": "Symbio-CAD", "sectors": "Sectors", "channels": "Channels", "bridge": "Bridge" },
+  "bridge": {
+    "open": "Open Resonance Bridge",
+    "title": "Resonance Bridge",
+    "close": "Close the bridge",
+    "canvasLabel": "Braid linking Osseos Bio to Braid Mesh",
+    "shapeTitle": "Shape the chromatin",
+    "shapeBody": "These sliders move the Bio-Lock console too. The braid above follows them.",
+    "twist": "Twist (Tw)",
+    "writhe": "Writhe (Wr)",
+    "strain": "Piezo strain",
+    "emit": "Emit NESS token",
+    "emitting": "Token in transit…",
+    "launch": "Continue to Braid Mesh",
+    "status": { "idle": "PHASE LOCKED", "transit": "BIO → HW", "ready": "TOKEN READY" },
+    "unsigned": "Emit a token to sign this shape",
+    "puf": "Bio-PUF signature",
+    "token": "Chiral token",
+    "mount": "Sensor mount",
+    "ledger": "The Ledger",
+    "essay": "Read the Chiral Bridge essay",
+    "bio": { "title": "Osseos Bio · biology node", "body": "Twist, writhe and strain from the chromatin console set the shape of the token." },
+    "mesh": { "title": "Braid Mesh v4.2 · hardware node", "body": "Its v4.2 spec describes a memristor crossbar with EPR phase verification. Your token goes along in the link." },
+    "note": "Simulated hand-off. The signature is illustrative and does not secure anything."
+  },
   "biolock": {
     "title": "OSSEOSBIO // TOPOLOGICAL BIO-LOCK v5.2",
     "kicker": "OSSEOSBIO ARCHITECTURAL MANIFESTO // GENOMIC MECHANOBIOLOGY"
@@ -8,7 +32,7 @@
   "bay": {
     "eyebrow": "Robotic Osteogenesis",
     "title": "The droid at the table.",
-    "body": "A surgical droid prints new bone onto a live skeletal lattice. Pick a protocol, drag to orbit, and move your cursor over the bed to guide the laser.",
+    "body": "A surgical droid prints new bone onto a live skeletal lattice. Pick a protocol and play the procedure, or move your cursor over the bed to guide the laser yourself.",
     "canvasLabel": "3D surgical droid printing bone onto a patient lattice",
     "loading": "Booting the osteogenesis bay…",
     "noThree": "The 3D engine didn't load. Check your connection and refresh the page.",
@@ -28,7 +52,22 @@
     "servo": "SERVO: NOMINAL",
     "ink": "BIO-INK:",
     "sync": "SYNC:",
-    "active": "ACTIVE"
+    "active": "ACTIVE",
+    "proc": {
+      "label": "Procedure",
+      "reset": "Reset",
+      "btn": { "idle": "Play procedure", "playing": "Pause", "paused": "Resume", "done": "Play again" },
+      "step": { "scan": "Scan", "incise": "Incise", "weave": "Weave", "calcify": "Calcify", "close": "Close" },
+      "say": {
+        "idle": "Five steps, about 25 seconds. Tap any step to jump to it.",
+        "scan": "Scanning the lattice from head to foot.",
+        "incise": "Cutting along the site, then folding the tissue back.",
+        "weave": "Printing three strands into a braided scaffold.",
+        "calcify": "Hardening the braid into solid bone.",
+        "close": "Folding the tissue down and stitching the seam.",
+        "done": "Procedure complete. The laser is yours again."
+      }
+    }
   },
   "sync": { "label": "39.42k Bio-Sync: ACTIVE" },
   "symbio": {
@@ -183,7 +222,7 @@
   },
   "mesh": {
     "title": "Mesh Engine Access",
-    "body": "All real-time GLSL ray marching, vector searches and CLI execution run on the Braid Mesh core. Dispatch with Osseos Bio parameters pre-loaded.",
+    "body": "All real-time GLSL ray marching, vector searches and CLI execution run on the Braid Mesh core. Your Osseos Bio readings go along in the link.",
     "render": "Shader viewport",
     "terminal": "Full CLI session",
     "biophysics": "Metabolic lattice",
@@ -212,6 +251,7 @@
       "ness": "Show NESS coupling state and hand-off token",
       "lkb": "LKB input vector, intertwiner and NAND gate readout",
       "connect": "Hand off session to Braid Mesh",
+      "bridge": "Open the Resonance Bridge (add emit to send a token)",
       "links": "List social and research channels",
       "open": "Open a channel in a new tab",
       "clear": "Clear the terminal",
@@ -232,7 +272,7 @@
       "geo": "Geodesic variance (S^15): {value}",
       "psi": "Membrane potential Ψm: {value} mV",
       "token": "NESS state token:",
-      "next": "Run connect to dispatch this state to braidmesh.com/terminal."
+      "next": "Run connect to dispatch this state to the Braid Mesh Flux Terminal."
     },
     "status": {
       "title": "[SYSTEM TELEMETRY STATUS]",
@@ -271,6 +311,7 @@
       "blocked": "Pop-up blocked — open manually:"
     },
     "links": { "title": "[SIGNAL CHANNELS]" },
+    "bridge": { "ok": "[RESONANCE BRIDGE] Open.", "off": "The Resonance Bridge isn't available. Refresh the page and try again." },
     "weave": { "ok": "[SYMBIO-CAD] Weave set to T({p}, {q}).", "bad": "Usage: weave --p 13 --q 7 (p 2–21, q 2–15)" },
     "resonate": { "on": "[RESONANCE] 39,420 Hz applied — manifold ignited.", "off": "[RESONANCE] Released — manifold at rest." },
     "evolve": { "ok": "[EVOLVE] 5iR mutation applied → T({p}, {q}) · mutation {m}" },
@@ -285,35 +326,13 @@
       "gateIntact": "R(v) = {value} · Homeostatic boundary intact (leaf L_H)",
       "gateDecay": "R(v) = {value} · Boundary decay — off the stable leaf",
       "token": "LKB payload token (Base64):",
-      "next": "Run connect to dispatch v_in and I to braidmesh.com/terminal."
+      "next": "Run connect to dispatch v_in and I to the Braid Mesh Flux Terminal."
     },
     "open": {
       "usage": "Usage: open medium | superme | x",
       "ok": "[OK] Opening {name} in a new tab...",
       "blocked": "Pop-up blocked — open manually:"
     }
-  },
-  "aether": {
-    "title": "Aethergeist",
-    "open": "Open the Aethergeist chat",
-    "close": "Close chat",
-    "clear": "Reset",
-    "inputLabel": "Ask the Aethergeist",
-    "placeholder": "Ask the field anything",
-    "send": "Send",
-    "online": "● NODE ONLINE · 39.42k",
-    "thinking": "◌ weaving filaments…",
-    "greeting": "I am the Aethergeist, the living node of Osseos Bio. Ask me about the woven manifold, the 39,420 Hz carrier, or what your loom state means right now.",
-    "s1": "What does my current weave mean?",
-    "s2": "Explain the LKB NAND gate simply",
-    "s3": "How does Osseos connect to Braid Mesh?",
-    "errGeneric": "The filaments frayed — the node couldn't answer. Try again in a moment.",
-    "errCredits": "Not enough credits to wake the node. Top up and try again.",
-    "errSignin": "Sign in to talk with the Aethergeist.",
-    "errTimeout": "The node took too long to answer. Try a shorter question.",
-    "errConsent": "The request was cancelled. Allow the AI prompt to continue.",
-    "termOpen": "[OK] Aethergeist node opened — bottom-left orb.",
-    "termAsk": "[OK] Question sent to the Aethergeist..."
   },
   "docs": {
     "d1": { "title": "Mitochondrial Membrane Potential and ROS Generation", "body": "Hyperpolarization of the inner membrane (Ψm > 150 mV) increases electron leakage at Complex I and III, accelerating intracellular oxidative stress." },
