@@ -1,123 +1,224 @@
-/* Symbio-CAD, Loom Grid, Sectors, Bio-Control (uses tokens from styles.css :root) */
-.amber { color: var(--accent); }
-.mono { font-family: var(--font-mono); }
+/**
+ * Symbio-CAD: tuner HUD, resonance drone, Bio-Control panel, sector reveals,
+ * phase-lock indicator and terminal commands (weave / resonate / evolve / lock / regenerate).
+ */
+import { resonance, setRes, onRes, DEFAULTS, phaseName, flip720 } from './resonance.js';
+import { initLoom } from './loom.js';
 
-.nav { gap: var(--s4); font-size: 13px; }
-@media (max-width: 1100px) { .nav a[href="#mission"], .nav a[href="#offerings"] { display: none; } }
+const $ = (id) => document.getElementById(id);
+const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+const DRONE_HZ = [157.68, 78.84]; // 39,420 Hz ÷ 250 and ÷ 500 (audible sub-harmonics)
+let T = (k) => k;
 
-/* Phase-lock indicator */
-.phase-lock { display: inline-flex; align-items: center; gap: var(--s2); font-family: var(--font-mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
-.phase-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); transition: filter .4s, box-shadow .4s; }
-.phase-dot.is-lag { filter: blur(2px); animation: dot-wobble .3s linear infinite; }
-@keyframes dot-wobble { 50% { transform: translateX(1px); } }
-@media (max-width: 1240px) { .phase-lock-label { display: none; } }
-@media (max-width: 820px) { .phase-lock { margin-left: auto; } .topbar .btn-sm { margin-left: 0; } }
-
-/* Loom grid overlay */
-.loom-grid { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.loom-grid .lg-lines path { stroke: color-mix(in srgb, var(--text) 7%, transparent); stroke-width: .5; fill: none; }
-.loom-grid .lg-cross circle, .loom-grid .lg-cross path { stroke: color-mix(in srgb, var(--accent) 28%, transparent); stroke-width: .6; fill: none; stroke-dasharray: 2 4; }
-.hero .loom-grid { z-index: 0; }
-.hero-inner { position: relative; z-index: 1; }
-
-/* Symbio-CAD */
-.woven { font-size: clamp(28px, 5vw, 46px); line-height: 1.1; letter-spacing: -.01em; margin: var(--s2) 0 var(--s3); }
-.symbio { display: grid; grid-template-columns: 1.25fr 1fr; gap: var(--s5); margin-top: var(--s5); }
-.loom-stage { position: relative; aspect-ratio: 1 / 1; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden;
-  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--primary) 9%, var(--bg)), var(--bg) 70%); transition: box-shadow .6s, border-color .6s; }
-.is-resonating .loom-stage { border-color: color-mix(in srgb, var(--accent) 60%, transparent); box-shadow: 0 0 60px -10px color-mix(in srgb, var(--accent) 45%, transparent); }
-.loom-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.stage-tag { position: absolute; margin: 0; font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; color: var(--muted); display: flex; align-items: center; gap: var(--s2); }
-.stage-tl { top: var(--s3); left: var(--s4); color: var(--text); }
-.stage-tr { top: var(--s3); right: var(--s4); color: var(--accent); }
-.stage-bl { bottom: var(--s3); left: var(--s4); text-transform: uppercase; }
-
-.tuner { display: flex; flex-direction: column; gap: var(--s4); padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--surface) 80%, transparent); backdrop-filter: blur(12px); align-self: start; }
-.tune-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--s2) var(--s3); }
-.tune-row .tune-range, .tune-row .tune-scale { grid-column: 1 / -1; }
-.tune-label { font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.tune-val { font-family: var(--font-mono); font-size: 14px; color: var(--accent); min-width: 3ch; text-align: right; }
-.tune-inline { grid-template-columns: 1fr auto auto; }
-.tune-note { margin: 0; font-size: 12px; color: var(--muted); font-family: var(--font-mono); }
-.tune-scale { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
-
-.tune-range { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; cursor: pointer; margin: 0; }
-.tune-range::-webkit-slider-runnable-track { height: 1px; background: color-mix(in srgb, var(--text) 25%, transparent); }
-.tune-range::-moz-range-track { height: 1px; background: color-mix(in srgb, var(--text) 25%, transparent); }
-.tune-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%;
-  background: var(--bg); border: 2px solid var(--accent); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent); }
-.tune-range::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--bg); border: 2px solid var(--accent); }
-
-.hl-btn { width: 44px; height: 44px; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); background: transparent;
-  border-radius: var(--r-sm); font-family: var(--font-mono); font-weight: 700; color: var(--accent); cursor: pointer; transition: background .15s; }
-.hl-btn:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
-
-.tune-actions { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: center; }
-.btn-resonate { flex: 1; min-height: 50px; font-family: var(--font-mono); letter-spacing: .12em; color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 50%, transparent); background: color-mix(in srgb, var(--accent) 6%, transparent); }
-.btn-resonate:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
-.btn-resonate[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
-.btn-resonate[aria-pressed="true"] .phase-dot { background: var(--bg); animation: res-beat .5s ease-in-out infinite; }
-#soundBtn[aria-pressed="false"] { color: var(--muted); }
-@keyframes res-beat { 50% { transform: scale(1.6); } }
-
-/* Hero ignites while resonating */
-.hero-canvas { transition: filter .8s; }
-.is-resonating .hero-canvas { filter: saturate(1.25) brightness(1.08); }
-
-/* Sectors */
-.sectors { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s4); margin-top: var(--s5); }
-.sector { position: relative; padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--surface) 70%, transparent); backdrop-filter: blur(12px); display: flex; flex-direction: column; gap: var(--s2); }
-.sector h3 { margin: 0; font-size: 19px; }
-.sector p { margin: 0; color: var(--muted); font-size: 14px; }
-.sector-code { font-family: var(--font-mono); font-size: 12px; letter-spacing: .14em; color: var(--accent) !important; }
-.sector-data { margin: var(--s2) 0 0; padding: var(--s3); border-radius: var(--r-sm); background: var(--bg); border: 1px solid var(--line);
-  font-family: var(--font-mono); font-size: 11.5px; line-height: 1.6; color: var(--primary); overflow-x: auto; white-space: pre; }
-.sector-foot { margin-top: auto !important; padding-top: var(--s2); font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; color: color-mix(in srgb, var(--accent) 70%, transparent) !important; }
-.reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s ease; }
-.reveal.is-in { opacity: 1; transform: none; }
-.sectors .reveal:nth-child(2) { transition-delay: .08s; }
-.sectors .reveal:nth-child(3) { transition-delay: .16s; }
-.sectors .reveal:nth-child(4) { transition-delay: .24s; }
-
-/* Flip to Foundry */
-.flip-link { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; margin-bottom: var(--s4); padding: 0 var(--s4);
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius: var(--r-sm); color: var(--accent); text-decoration: none;
-  font-family: var(--font-mono); font-size: 13px; letter-spacing: .08em; transition: background .2s, letter-spacing .3s; }
-.flip-link:hover, .flip-link:focus-visible { background: color-mix(in srgb, var(--accent) 12%, transparent); letter-spacing: .14em; }
-
-/* Bio-Control floating panel */
-.bioctl { position: fixed; right: var(--s4); bottom: var(--s4); z-index: 25; width: min(300px, calc(100vw - 32px));
-  display: flex; flex-direction: column; align-items: flex-end; gap: var(--s2); pointer-events: none; }
-.bioctl > * { pointer-events: auto; }
-.bioctl-toggle { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; padding: 0 var(--s4); border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: blur(12px); font-family: var(--font-mono); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
-.bioctl-toggle:hover { border-color: var(--accent); }
-.bioctl-body { order: -1; width: 100%; padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(14px); display: flex; flex-direction: column; gap: var(--s3); }
-.bioctl-id { margin: 0; font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; color: var(--text); }
-.wave { width: 100%; height: 56px; display: block; border-radius: var(--r-sm); background: var(--bg); border: 1px solid var(--line); }
-.bioctl-rows { margin: 0; display: grid; gap: var(--s1); font-family: var(--font-mono); font-size: 11.5px; }
-.bioctl-rows > div { display: flex; justify-content: space-between; gap: var(--s3); }
-.bioctl-rows dt { color: var(--muted); }
-.bioctl-rows dd { margin: 0; color: var(--primary); }
-.bioctl-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
-.hud-btn { min-height: 44px; padding: 0 var(--s1); border: 1px solid var(--line); border-radius: var(--r-sm); background: transparent;
-  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; transition: border-color .15s, background .15s; }
-.hud-btn:hover { border-color: var(--primary); }
-.hud-btn[aria-pressed="true"] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); }
-.hud-amber { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
-.hud-amber:hover { border-color: var(--accent); }
-
-@media (max-width: 820px) {
-  .symbio { grid-template-columns: 1fr; }
-  .sectors { grid-template-columns: 1fr; }
+/* ---------------- Drone audio ---------------- */
+let audio = null;
+function startDrone() {
+  try {
+    if (!audio) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ac = new AC();
+      const master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
+      const trem = ac.createGain(); trem.gain.value = 1; trem.connect(master);
+      const oscs = DRONE_HZ.map((hz, i) => {
+        const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = hz;
+        const g = ac.createGain(); g.gain.value = i ? 0.6 : 1; o.connect(g); g.connect(trem); o.start();
+        return o;
+      });
+      const lfo = ac.createOscillator(); lfo.frequency.value = 0.5;
+      const lfoG = ac.createGain(); lfoG.gain.value = 0.25; lfo.connect(lfoG); lfoG.connect(trem.gain); lfo.start();
+      audio = { ac, master, oscs };
+    }
+    if (audio.ac.state === 'suspended') audio.ac.resume();
+    const now = audio.ac.currentTime;
+    audio.master.gain.cancelScheduledValues(now);
+    audio.master.gain.linearRampToValueAtTime(0.03 + 0.03 * resonance.intensity, now + 0.8);
+  } catch (e) { /* audio optional */ }
 }
-@media (prefers-reduced-motion: reduce) {
-  .reveal { opacity: 1; transform: none; transition: none; }
-  .phase-dot.is-lag, .btn-resonate[aria-pressed="true"] .phase-dot { animation: none; }
+function stopDrone() {
+  if (!audio) return;
+  try {
+    const now = audio.ac.currentTime;
+    audio.master.gain.cancelScheduledValues(now);
+    audio.master.gain.linearRampToValueAtTime(0, now + 0.5);
+  } catch (e) { /* ignore */ }
+}
+function syncDrone() {
+  if (resonance.isResonating && resonance.sound) startDrone(); else stopDrone();
+}
+
+/* ---------------- Actions ---------------- */
+export function toggleResonance(force) {
+  const on = typeof force === 'boolean' ? force : !resonance.isResonating;
+  setRes({ isResonating: on });
+  syncDrone();
+  return on;
+}
+export function evolve() {
+  const nudge = () => (Math.random() < 0.5 ? -1 : 1);
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const which = Math.random() < 0.5 ? 'p' : 'q';
+  const patch = { mutation: Math.min(1, resonance.mutation + 0.35), seed: Math.floor(Math.random() * 1000) + 1, locked: false };
+  patch[which] = which === 'p' ? clamp(resonance.p + nudge(), 2, 21) : clamp(resonance.q + nudge(), 2, 15);
+  setRes(patch);
+}
+export function regenerate() {
+  setRes({ ...DEFAULTS, sound: resonance.sound });
+  syncDrone();
+}
+
+/* ---------------- UI sync ---------------- */
+function syncUi() {
+  const r = resonance;
+  const set = (id, text) => { const el = $(id); if (el) el.textContent = text; };
+  const pIn = $('weaveP'), qIn = $('weaveQ'), ph = $('phaseSlider');
+  if (pIn && Number(pIn.value) !== r.p) pIn.value = r.p;
+  if (qIn && Number(qIn.value) !== r.q) qIn.value = r.q;
+  if (ph && Number(ph.value) !== r.phase) ph.value = r.phase;
+  set('weavePVal', String(r.p));
+  set('weaveQVal', String(r.q));
+  set('loomKnot', `T(${r.p}, ${r.q})`);
+  const g = gcd(r.p, r.q);
+  set('weaveNote', g > 1 ? T('symbio.linked', { n: g }) : T('symbio.single'));
+  set('intensityVal', r.intensity.toFixed(2));
+  set('intensityBtn', r.intensity > 0.7 ? 'H' : 'L');
+  const st = phaseName(r.phase);
+  set('phaseState', T(`symbio.phase.${st}`));
+  set('loomPhaseLabel', T(`symbio.phase.${st}`));
+  set('resonateLabel', T(r.isResonating ? 'symbio.resonating' : 'symbio.resonate'));
+  set('soundLabel', T(r.sound ? 'symbio.soundOn' : 'symbio.soundOff'));
+  set('bioState', T(r.locked ? 'bio.stateLocked' : (r.isResonating ? 'bio.stateResonating' : 'bio.stateIdle')));
+  $('resonateBtn')?.setAttribute('aria-pressed', String(r.isResonating));
+  $('soundBtn')?.setAttribute('aria-pressed', String(r.sound));
+  $('btnLock')?.setAttribute('aria-pressed', String(r.locked));
+  $('intensityBtn')?.setAttribute('aria-label', T('symbio.intensityToggle'));
+  document.body.classList.toggle('is-resonating', r.isResonating);
+}
+
+/* ---------------- Carrier wave (Bio-Control) ---------------- */
+function initWave(canvas) {
+  const ctx = canvas?.getContext('2d');
+  if (!ctx) return;
+  const amber = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#f1b84a';
+  const start = performance.now();
+  function frame(now) {
+    const panel = $('bioctlBody');
+    if (panel && !panel.hidden) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (canvas.width !== Math.floor(w * dpr)) { canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr); }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const time = (now - start) / 1000;
+      const amp = (h / 2 - 4) * (0.35 + 0.5 * resonance.intensity) * (resonance.isResonating ? 1 : 0.6);
+      const speed = resonance.locked ? 0 : (resonance.isResonating ? 6 : 2.5);
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 2) {
+        const noise = resonance.locked ? 0 : (Math.random() - 0.5) * 2 * (1 - resonance.intensity * 0.6);
+        const y = h / 2 + Math.sin(x * 0.12 + time * speed) * amp * (0.8 + 0.2 * Math.sin(x * 0.013 + time)) + noise;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = amber; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+function tickTelemetry() {
+  const r = resonance;
+  const err = r.locked ? '5.50e-16' : `${(5.5 + Math.random() * (r.isResonating ? 0.02 : 0.05)).toFixed(2)}e-16`;
+  const coh = r.locked ? 0.9999 : 0.9982 + (Math.random() - 0.5) * (r.isResonating ? 0.0006 : 0.0016);
+  const e1 = $('phaseErr'); if (e1) e1.textContent = `${err} rad`;
+  const e2 = $('bioCoherence'); if (e2) e2.textContent = coh.toFixed(4);
+}
+
+/* ---------------- Init ---------------- */
+export function initSymbio({ t } = {}) {
+  if (t) T = t;
+  initLoom($('loomCanvas'), {
+    onLag: (lag) => { const d = $('phaseDot'); if (d) d.classList.toggle('is-lag', lag); },
+  });
+
+  $('weaveP')?.addEventListener('input', (e) => setRes({ p: Number(e.target.value) }));
+  $('weaveQ')?.addEventListener('input', (e) => setRes({ q: Number(e.target.value) }));
+  $('phaseSlider')?.addEventListener('input', (e) => setRes({ phase: Number(e.target.value) }));
+  $('intensityBtn')?.addEventListener('click', () => { setRes({ intensity: resonance.intensity === 1 ? 0.5 : 1 }); syncDrone(); });
+  $('resonateBtn')?.addEventListener('click', () => toggleResonance());
+  $('soundBtn')?.addEventListener('click', () => { setRes({ sound: !resonance.sound }); syncDrone(); });
+  $('btnRegen')?.addEventListener('click', regenerate);
+  $('btnLock')?.addEventListener('click', () => setRes({ locked: !resonance.locked }));
+  $('btnEvolve')?.addEventListener('click', evolve);
+
+  const toggle = $('bioctlToggle'), body = $('bioctlBody');
+  toggle?.addEventListener('click', () => {
+    const open = body.hidden;
+    body.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    $('bioctl')?.classList.toggle('is-open', open);
+  });
+
+  const flip = $('flipFoundry');
+  if (flip) { flip.addEventListener('mouseenter', flip720); flip.addEventListener('focus', flip720); }
+
+  const reveals = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => entries.forEach((en) => {
+      if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); }
+    }), { threshold: 0.15 });
+    reveals.forEach((el) => io.observe(el));
+  } else reveals.forEach((el) => el.classList.add('is-in'));
+
+  onRes(syncUi);
+  syncUi();
+  initWave($('waveCanvas'));
+  tickTelemetry();
+  setInterval(tickTelemetry, 1000);
+}
+
+/** Re-apply translated labels once wording has loaded */
+export function refreshSymbio() { syncUi(); }
+
+/* ---------------- Terminal commands ---------------- */
+export const SYMBIO_HELP = [
+  ['weave', 'weave --p 13 --q 7'],
+  ['resonate', 'resonate [on|off]'],
+  ['evolve', 'evolve'],
+  ['lock', 'lock'],
+  ['regenerate', 'regenerate'],
+];
+
+export function symbioCommand(cmd, flags, rest, line) {
+  switch (cmd) {
+    case 'weave': {
+      const p = Number(flags.p ?? rest[0] ?? resonance.p);
+      const q = Number(flags.q ?? rest[1] ?? resonance.q);
+      const ok = Number.isInteger(p) && Number.isInteger(q) && p >= 2 && p <= 21 && q >= 2 && q <= 15;
+      if (!ok) { line(T('term.weave.bad'), 'l-err'); return true; }
+      setRes({ p, q });
+      line(T('term.weave.ok', { p, q }), 'l-ok');
+      line(gcd(p, q) > 1 ? T('symbio.linked', { n: gcd(p, q) }) : T('symbio.single'));
+      return true;
+    }
+    case 'resonate': {
+      const arg = String(rest[0] || '').toLowerCase();
+      const on = toggleResonance(arg === 'on' ? true : arg === 'off' ? false : undefined);
+      line(T(on ? 'term.resonate.on' : 'term.resonate.off'), on ? 'l-ok' : 'l-out');
+      return true;
+    }
+    case 'evolve':
+      evolve();
+      line(T('term.evolve.ok', { p: resonance.p, q: resonance.q, m: resonance.mutation.toFixed(2) }), 'l-ok');
+      return true;
+    case 'lock':
+      setRes({ locked: !resonance.locked });
+      line(T(resonance.locked ? 'term.lock.on' : 'term.lock.off'), 'l-ok');
+      return true;
+    case 'regenerate':
+      regenerate();
+      line(T('term.regen.ok'), 'l-ok');
+      return true;
+    default:
+      return false;
+  }
 }
