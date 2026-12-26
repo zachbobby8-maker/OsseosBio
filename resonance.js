@@ -31,3 +31,4 @@ export function phaseName(v) {
 
 /** Trigger a short 720° flip of the manifolds (decays in the render loops) */
 export function flip720() { resonance.spin = Math.PI * 4; }
+
