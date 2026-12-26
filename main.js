@@ -1,10 +1,10 @@
 import { computeLkb, encodeLkbToken, shortLkb, fmtVec } from './lkb.js';
 import { initShader } from './shader.js';
 import { initSymbio, symbioCommand, SYMBIO_HELP } from './symbio.js';
-import { initAether, aetherCommand } from './aether.js';
 import { initBay } from './bay.js';
 import { initBioLock } from './biolock.js';
 import { ChemFieldArticleV42, OsseousBioBioreactorV84, initBioreactor } from './bioreactor.js';
+import { initBridge } from './bridge.js';
 
 (() => {
   // Built-in wording backup: if the translation service hasn't loaded (or never does),
@@ -26,7 +26,9 @@ import { ChemFieldArticleV42, OsseousBioBioreactorV84, initBioreactor } from './
     } catch (e) { FALLBACK = null; }
   }
   const $ = (id) => document.getElementById(id);
-  const MESH_TARGET = 'https://braidmesh.com/terminal';
+  const MESH_CONSOLE = 'https://www.braidmesh.com/flux_console.html';
+  const MESH_TARGETS = { topological_sdf: 'https://www.braidmesh.com/flux_syntax.html?view=modules#fluxSdfSuite' };
+  let bridge = null;
   const HISTORY_KEY = 'termHistory';
   const CHANNELS = {
     medium: { label: 'Medium @zachbobby8', url: 'https://medium.com/@zachbobby8' },
@@ -71,14 +73,17 @@ import { ChemFieldArticleV42, OsseousBioBioreactorV84, initBioreactor } from './
   }
 
   const MODE_SHORT = { ness_coupling: 'ness', terminal_cli: 'cli', topological_sdf: 'sdf', biophysics: 'bio' };
-  function meshUrl(mode = 'ness_coupling') {
-    const params = new URLSearchParams({
+  function meshUrl(mode = 'ness_coupling', extra = {}) {
+    // Readings travel as "ness": Braid Mesh already uses "v" for its page version
+    const url = new URL(MESH_TARGETS[mode] || MESH_CONSOLE);
+    Object.entries({
       node: 'osseos',
       mode: MODE_SHORT[mode] || 'ness',
-      v: encodeNessPayload(),
+      ness: encodeNessPayload(),
       lkb: shortLkb(computeLkb(field.target)),
-    });
-    return `${MESH_TARGET}?${params.toString()}`;
+      ...extra,
+    }).forEach(([k, value]) => url.searchParams.set(k, value));
+    return url.toString();
   }
 
   let toastTimer;
@@ -111,8 +116,8 @@ import { ChemFieldArticleV42, OsseousBioBioreactorV84, initBioreactor } from './
     return false;
   }
 
-  function launchMeshEngine(mode = 'ness_coupling') {
-    const url = meshUrl(mode);
+  function launchMeshEngine(mode = 'ness_coupling', extra = {}) {
+    const url = meshUrl(mode, extra);
     console.log(`[OSSEOS GATEWAY] Handshake initialized -> Dispatching to: ${url}`);
     const how = openExternal(url);
     if (how) {
@@ -327,6 +332,7 @@ import { ChemFieldArticleV42, OsseousBioBioreactorV84, initBioreactor } from './
     ['ness', 'ness'],
     ['lkb', 'lkb'],
     ['connect', 'connect --engine braidmesh [--mode terminal_cli]'],
+    ['bridge', 'bridge [emit]'],
     ['links', 'links'],
     ['open', 'open medium | superme | x'],
     ...SYMBIO_HELP,
@@ -447,6 +453,12 @@ import { ChemFieldArticleV42, OsseousBioBioreactorV84, initBioreactor } from './
         }
         break;
       }
+      case 'bridge':
+        if (!bridge) { line(t('term.bridge.off'), 'l-err'); break; }
+        bridge.open();
+        if (rest[0] === 'emit') bridge.emit();
+        line(t('term.bridge.ok'), 'l-ok');
+        break;
       case 'clear':
         out.textContent = '';
         break;
@@ -523,7 +535,6 @@ import { ChemFieldArticleV42, OsseousBioBioreactorV84, initBioreactor } from './
       }
       default: {
         if (symbioCommand(cmd, flags, rest, line)) break;
-        if (aetherCommand(cmd, rest, line)) break;
         const s = suggest(cmd);
         line(s ? t('term.unknownSuggest', { cmd, s }) : t('term.unknown', { cmd }), 'l-err');
       }
@@ -569,21 +580,23 @@ import { ChemFieldArticleV42, OsseousBioBioreactorV84, initBioreactor } from './
   async function boot() {
     // Start the 3D bay before translation/storage work so the viewport never
     // waits behind the rest of the landing page boot sequence.
-    try { initBay({ t }); } catch (e) { console.warn('[OSSEOS] 3D bay unavailable', e); }
+    let bay = null;
+    try { bay = initBay({ t }); } catch (e) { console.warn('[OSSEOS] 3D bay unavailable', e); }
     try { initBioLock(); } catch (e) { console.warn('[OSSEOS] Bio-Lock unavailable', e); }
     try { initBioreactor(); } catch (e) { console.warn('[OSSEOS] Bioreactor unavailable', e); }
     // Load the backup wording first, then wait briefly for translations
     await loadFallback();
     let tries = 0;
     while (t('term.welcome1') === 'term.welcome1' && tries < 10) { await sleep(100); tries += 1; }
+    bay?.refresh();
     line(tv('term.welcome1', null, 'OSSEOS BIO // TOPOLOGICAL BIOPHYSICS NODE'), 'l-head');
     line(tv('term.welcome2', null, 'SYS_ID: OSSEOS-GATEWAY-v3.0 · LKB ENGINE · SYMBIO-CAD · FREQ_LOCK: 39,420 Hz · STATUS: [ONLINE]'), 'l-ok');
     line(tv('term.welcome3', null, 'Type help to list commands.'));
     renderMetrics();
     loadHistory();
+    try { bridge = initBridge({ t, launch: (extra) => launchMeshEngine('ness_coupling', extra) }); } catch (e) { console.warn('[OSSEOS] Resonance Bridge unavailable', e); }
     try { initShader($('shader'), field, () => computeLkb(field.target)); } catch (e) { /* shader optional */ }
     try { initSymbio({ t }); } catch (e) { console.warn('[OSSEOS] Symbio-CAD unavailable', e); }
-    try { initAether({ t }); } catch (e) { console.warn('[OSSEOS] Aethergeist unavailable', e); }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => boot());
