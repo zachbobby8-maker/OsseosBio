@@ -8,9 +8,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="symbio.css">
-  <link rel="stylesheet" href="aether.css">
   <link rel="stylesheet" href="bay.css">
   <link rel="stylesheet" href="biolock.css">
+  <link rel="stylesheet" href="bridge.css">
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
@@ -37,6 +37,7 @@
       <a href="#symbio" data-i18n="nav.symbio">Symbio-CAD</a>
       <a href="#sectors" data-i18n="nav.sectors">Sectors</a>
       <a href="#channels" data-i18n="nav.channels">Channels</a>
+      <button type="button" class="nav-btn" data-bridge-open data-i18n="nav.bridge">Bridge</button>
     </nav>
     <span class="phase-lock" title="Bio-Sync">
       <span class="phase-dot" id="phaseDot" aria-hidden="true"></span>
@@ -72,7 +73,7 @@
             <span class="arrow" aria-hidden="true">→</span>
           </button>
           <a class="btn btn-ghost" href="#terminal" data-i18n="cta.terminal">Open gateway terminal</a>
-          <a class="btn btn-ghost" href="#or" data-i18n="cta.watch">Watch the robot operate</a>
+          <a class="btn btn-ghost" href="#or" data-proc-play data-i18n="cta.watch">Watch the robot operate</a>
         </div>
         <dl class="telemetry">
           <div><dt data-i18n="tele.sys">SYS_ID</dt><dd>OSSEOS-GATEWAY-v3.0 · LKB · SYMBIO-CAD</dd></div>
@@ -87,7 +88,7 @@
       <div class="bay-head">
         <p class="eyebrow" data-i18n="bay.eyebrow">Robotic Osteogenesis</p>
         <h2 id="bayTitle" data-i18n="bay.title">The droid at the table.</h2>
-        <p class="muted" data-i18n="bay.body">A surgical droid prints new bone onto a live skeletal lattice. Pick a protocol, drag to orbit, and move your cursor over the bed to guide the laser.</p>
+        <p class="muted" data-i18n="bay.body">A surgical droid prints new bone onto a live skeletal lattice. Pick a protocol and play the procedure, or move your cursor over the bed to guide the laser yourself.</p>
       </div>
       <div class="bay" id="bay">
         <div class="bay-view">
@@ -125,6 +126,21 @@
             <p><span data-i18n="bay.sync">SYNC:</span> <span class="v" data-i18n="bay.active">ACTIVE</span></p>
           </div>
         </div>
+        <div class="proc" role="group" data-i18n-aria-label="bay.proc.label" aria-label="Procedure">
+          <div class="proc-top">
+            <button type="button" class="proc-play" id="procPlay">Play procedure</button>
+            <button type="button" class="proc-reset" id="procReset" data-i18n="bay.proc.reset" disabled>Reset</button>
+            <p class="proc-status" id="procStatus" role="status"></p>
+          </div>
+          <div class="proc-track" aria-hidden="true"><span class="proc-bar" id="procBar"></span></div>
+          <ol class="proc-steps">
+            <li><button type="button" class="proc-step" data-proc-step="scan" data-i18n="bay.proc.step.scan">Scan</button></li>
+            <li><button type="button" class="proc-step" data-proc-step="incise" data-i18n="bay.proc.step.incise">Incise</button></li>
+            <li><button type="button" class="proc-step" data-proc-step="weave" data-i18n="bay.proc.step.weave">Weave</button></li>
+            <li><button type="button" class="proc-step" data-proc-step="calcify" data-i18n="bay.proc.step.calcify">Calcify</button></li>
+            <li><button type="button" class="proc-step" data-proc-step="close" data-i18n="bay.proc.step.close">Close</button></li>
+          </ol>
+        </div>
       </div>
     </section>
 
@@ -147,6 +163,7 @@
               <span id="blPillThermal" class="bl-pill is-accent">THERMAL LEAK: 0.00 W</span>
               <span id="blPillBetti" class="bl-pill">BETTI-1 VOIDS (H¹): 0</span>
             </div>
+            <button type="button" class="btn btn-ghost btn-sm" data-bridge-open data-i18n="bridge.open">Open Resonance Bridge</button>
           </div>
 
           <div id="blBanner" class="bl-banner">
@@ -379,6 +396,7 @@
           <button type="button" class="chip" data-cmd="lkb">lkb</button>
           <button type="button" class="chip" data-cmd="chem">chem</button>
           <button type="button" class="chip" data-cmd="bioreactor">bioreactor</button>
+          <button type="button" class="chip" data-cmd="bridge">bridge</button>
           <button type="button" class="chip" data-cmd="weave --p 13 --q 7">weave</button>
           <button type="button" class="chip" data-cmd="resonate">resonate</button>
           <button type="button" class="chip" data-cmd="help">help</button>
@@ -576,19 +594,20 @@ Loom_Tension: OPTIMAL</pre>
         <p class="muted ness-note" data-i18n="ness.note">These readings ride along with the hand-off as a NESS state token. Run simulate in the terminal to change them.</p>
         <div class="routes">
           <button type="button" class="route" data-launch="topological_sdf">
-            <span class="route-path">/render</span>
+            <span class="route-path">SDF_FIELD</span>
             <span class="route-desc" data-i18n="mesh.render">Shader viewport</span>
           </button>
           <button type="button" class="route" data-launch="terminal_cli">
-            <span class="route-path">/terminal</span>
+            <span class="route-path">FLUX_TERMINAL</span>
             <span class="route-desc" data-i18n="mesh.terminal">Full CLI session</span>
           </button>
           <button type="button" class="route" data-launch="biophysics">
-            <span class="route-path">/biophysics</span>
+            <span class="route-path">BIO_STATE</span>
             <span class="route-desc" data-i18n="mesh.biophysics">Metabolic lattice</span>
           </button>
         </div>
         <p class="dispatch-url"><span data-i18n="mesh.target">Target:</span> <code id="dispatchUrl"></code></p>
+        <button type="button" class="btn btn-ghost btn-block bridge-cta" data-bridge-open data-i18n="bridge.open">Open Resonance Bridge</button>
         <button type="button" id="launch-mesh-btn" class="btn btn-primary btn-lg btn-block" data-launch="ness_coupling">
           <span data-i18n="cta.handshake">Initialize handshake · Enter Braid Mesh Engine</span>
           <span class="arrow" aria-hidden="true">→</span>
@@ -663,29 +682,62 @@ Loom_Tension: OPTIMAL</pre>
     <a id="toastLink" target="_blank" rel="noopener" data-i18n="toast.open">Open link</a>
   </div>
 
-  <aside class="aether" id="aether" data-i18n-aria-label="aether.title" aria-label="Aethergeist">
-    <div class="ae-panel" id="aePanel" role="dialog" aria-labelledby="aeTitle" hidden>
-      <div class="ae-head">
-        <p class="ae-title" id="aeTitle" data-i18n="aether.title">Aethergeist</p>
-        <span class="ae-status" id="aeStatus"></span>
-        <button type="button" class="ae-reset" id="aeClear" data-i18n="aether.clear">Reset</button>
-        <button type="button" class="ae-icon-btn" id="aeClose" data-i18n-aria-label="aether.close" aria-label="Close">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-        </button>
-      </div>
-      <div class="ae-log" id="aeLog" role="log" aria-live="polite"></div>
-      <div class="ae-suggest" id="aeSuggest"></div>
-      <form class="ae-form" id="aeForm" autocomplete="off">
-        <label for="aeInput" class="ae-sr" data-i18n="aether.inputLabel">Ask the Aethergeist</label>
-        <input id="aeInput" class="ae-input" type="text" maxlength="600" data-i18n-placeholder="aether.placeholder" placeholder="Ask the field anything">
-        <button type="submit" class="ae-send" id="aeSend" data-i18n="aether.send">Send</button>
-      </form>
+  <dialog class="bridge" id="bridge" aria-labelledby="brTitle">
+    <div class="br-head">
+      <h2 id="brTitle" data-i18n="bridge.title">Resonance Bridge</h2>
+      <span class="bl-pill br-status" id="brStatus" role="status"></span>
+      <button type="button" class="br-close" id="brClose" data-i18n-aria-label="bridge.close" aria-label="Close the bridge">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
     </div>
-    <button type="button" class="ae-orb" id="aeOrb" aria-expanded="false" aria-controls="aePanel" data-i18n-aria-label="aether.open" aria-label="Open the Aethergeist chat">
-      <span class="ae-ring" aria-hidden="true"></span>
-      <span class="ae-core" aria-hidden="true"></span>
-    </button>
-  </aside>
+    <div class="br-stage">
+      <canvas class="br-canvas" id="brCanvas" role="img" data-i18n-aria-label="bridge.canvasLabel" aria-label="Braid linking Osseos Bio to Braid Mesh"></canvas>
+      <p class="br-lk">Lk = <span id="brLk">13.00</span></p>
+      <button type="button" class="br-node" data-bridge-node="bio" aria-pressed="true">OSSEOS_BIO</button>
+      <button type="button" class="br-node" data-bridge-node="mesh" aria-pressed="false">BRAIDMESH</button>
+    </div>
+    <div class="br-body">
+      <div>
+        <h3 data-i18n="bridge.shapeTitle">Shape the chromatin</h3>
+        <p data-i18n="bridge.shapeBody">These sliders move the Bio-Lock console too. The braid above follows them.</p>
+        <div class="br-row">
+          <label for="brTw" data-i18n="bridge.twist">Twist (Tw)</label><output id="brTwVal" for="brTw"></output>
+          <input id="brTw" type="range" min="2" max="13" step="0.05" value="9.5">
+        </div>
+        <div class="br-row">
+          <label for="brWr" data-i18n="bridge.writhe">Writhe (Wr)</label><output id="brWrVal" for="brWr"></output>
+          <input id="brWr" type="range" min="0" max="7" step="0.05" value="3.5">
+        </div>
+        <div class="br-row">
+          <label for="brStrain" data-i18n="bridge.strain">Piezo strain</label><output id="brStrainVal" for="brStrain"></output>
+          <input id="brStrain" type="range" min="0.1" max="1" step="0.01" value="0.42">
+        </div>
+        <div class="br-actions">
+          <button type="button" class="btn btn-primary" id="brEmit"><span id="brEmitLabel"></span></button>
+          <button type="button" class="btn btn-ghost" id="brLaunch" disabled data-i18n="bridge.launch">Continue to Braid Mesh</button>
+        </div>
+      </div>
+      <div class="br-info">
+        <div aria-live="polite">
+          <h3 id="brNodeTitle"></h3>
+          <p id="brNodeBody"></p>
+        </div>
+        <div class="br-id">
+          <div class="br-print" id="brPrint" aria-hidden="true"></div>
+          <div>
+            <h3 data-i18n="bridge.puf">Bio-PUF signature</h3>
+            <p class="br-code" id="brSig"></p>
+          </div>
+        </div>
+        <dl class="br-list">
+          <div><dt data-i18n="bridge.token">Chiral token</dt><dd class="br-code" id="brToken"></dd></div>
+          <div><dt data-i18n="bridge.mount">Sensor mount</dt><dd>OSSEO-SENSOR-MOUNT-v1</dd></div>
+          <div><dt data-i18n="bridge.ledger">The Ledger</dt><dd><a href="https://zachbobby8.medium.com/predicting-the-next-moment-harmonics-si-the-chiral-bridge-and-small-world-models-on-the-edge-e873cc16098c" target="_blank" rel="noopener" data-i18n="bridge.essay">Read the Chiral Bridge essay</a></dd></div>
+        </dl>
+      </div>
+      <p class="br-foot" data-i18n="bridge.note">Simulated hand-off. The signature is illustrative and does not secure anything.</p>
+    </div>
+  </dialog>
 
   <script type="module" src="main.js"></script>
 </body>
