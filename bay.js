@@ -6,6 +6,7 @@
  * Three.js (r147 UMD build) is loaded by index.html as window.THREE.
  */
 import { resonance } from './resonance.js';
+import { createProcedure, createProcedureFx, SITES } from './procedure.js';
 
 const MODES = {
   cranial: { id: 'cranial', code: '01', res: '0.8μm', targetPos: [-1.45, 0.35, 0], density: '99.7%', frequency: '39.42 kHz', tensileGain: '+142%', waveSpeed: 0.14 },
@@ -31,15 +32,21 @@ export function initBay({ t }) {
     chassis: cv('--bay-chassis', '#0f172a'),
     bed: cv('--bay-bed', '#090d16'),
     ambient: cv('--bay-ambient', '#1e293b'),
+    amber: cv('--bay-amber', '#ffb454'),
+    bone: cv('--bay-bone', '#f1e4c8'),
+    tissue: cv('--bay-tissue', '#c9787c'),
   };
 
   let mode = MODES.spinal;
   let visible = true;
+  const procedure = createProcedure({ t });
 
   // ---------- UI: protocol switcher + readouts ----------
   const buttons = Array.from(root.querySelectorAll('[data-bay-mode]'));
   const setMode = (key) => {
+    const previous = mode;
     mode = MODES[key] || MODES.spinal;
+    if (mode !== previous) procedure.siteChanged();
     buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.bayMode === mode.id)));
     const title = t(`bay.mode.${mode.id}`);
     $('bayProtocol').textContent = t('bay.protocol', { title, res: mode.res });
@@ -109,7 +116,7 @@ export function initBay({ t }) {
     fail('bay.noThree');
   } else {
     try {
-      renderFrame = buildScene(THREE, mount, C, () => mode);
+      renderFrame = buildScene(THREE, mount, C, () => mode, procedure.state);
     } catch (e) {
       console.warn('[OSSEOS] 3D bay unavailable', e);
       fail('bay.noWebgl');
@@ -124,17 +131,25 @@ export function initBay({ t }) {
       visible = entries.some((en) => en.isIntersecting);
     }, { rootMargin: '120px' }).observe(root);
   }
+  let last = performance.now();
   const loop = () => {
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
     if (visible && !document.hidden) {
+      procedure.tick(dt);
       renderWave();
       try { renderFrame(); } catch (e) { /* keep wave alive */ }
     }
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
+
+  // Repaint the changing labels once the wording has loaded
+  return { refresh() { setMode(mode.id); procedure.refresh(); } };
 }
 
-function buildScene(THREE, container, C, getMode) {
+function buildScene(THREE, container, C, getMode, procState) {
   const width = () => Math.max(1, container.clientWidth);
   const height = () => Math.max(1, container.clientHeight);
 
@@ -316,6 +331,34 @@ function buildScene(THREE, container, C, getMode) {
   const elbowPos = new THREE.Vector3();
   let t = 0;
 
+  // Procedure visuals, plus a camera move that follows the surgical site
+  const updateFx = createProcedureFx(THREE, scene, C);
+  const cyan = new THREE.Color(C.cyan);
+  const homeTarget = new THREE.Vector3(0, 0.25, 0);
+  const homeDistance = camera.position.distanceTo(homeTarget);
+  const focus = { key: 'idle', frames: 0, target: homeTarget.clone(), distance: homeDistance };
+  const offset = new THREE.Vector3();
+  renderer.domElement.addEventListener('pointerdown', () => { focus.frames = 0; });
+  renderer.domElement.addEventListener('wheel', () => { focus.frames = 0; }, { passive: true });
+  const moveCamera = (modeId) => {
+    if (!controls) return;
+    // Whole bed for the scan, close-up for the work, home again after a reset
+    const near = procState.phase !== 'idle' && procState.step > 0;
+    const key = near ? modeId : 'idle';
+    if (key !== focus.key) {
+      focus.key = key;
+      focus.frames = 110;
+      if (near) focus.target.set(...SITES[modeId].pos); else focus.target.copy(homeTarget);
+      focus.distance = near ? 2.3 : homeDistance;
+    }
+    if (focus.frames <= 0) return;
+    focus.frames -= 1;
+    offset.subVectors(camera.position, controls.target);
+    offset.setLength(offset.length() + (focus.distance - offset.length()) * 0.05);
+    controls.target.lerp(focus.target, 0.05);
+    camera.position.copy(controls.target).add(offset);
+  };
+
   const resize = () => {
     const w = width(), h = height();
     camera.aspect = w / h;
@@ -335,7 +378,13 @@ function buildScene(THREE, container, C, getMode) {
     spineNodes.forEach((n, i) => { n.material = mode.id === 'spinal' && i >= 3 && i <= 8 ? wireViolet : wireCyan; });
     orthoNodes.forEach((l) => { l.material = mode.id === 'orthopedic' ? wireViolet : wireCyan; });
 
-    if (isHoveringBed) {
+    const guided = updateFx(procState, mode.id, t);
+    laserBeam.material.color.copy(guided ? guided.color : cyan);
+    moveCamera(mode.id);
+
+    if (guided) {
+      desired.copy(guided.point);
+    } else if (isHoveringBed) {
       desired.copy(hoverTarget);
     } else {
       const jitter = res ? Math.sin(t * 39.42) * 0.01 : 0;
@@ -345,7 +394,7 @@ function buildScene(THREE, container, C, getMode) {
         mode.targetPos[2] + Math.cos(t * 1.4) * 0.14,
       );
     }
-    currentTarget.lerp(desired, 0.09);
+    currentTarget.lerp(desired, guided ? 0.22 : 0.09);
 
     droid.position.y = 1.55 + Math.sin(t * 1.5) * 0.04;
     head.lookAt(currentTarget);
