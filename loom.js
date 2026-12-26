@@ -143,3 +143,4 @@ export function initLoom(canvas, { onLag } = {}) {
   requestAnimationFrame(draw);
   return { redraw: () => requestAnimationFrame(draw) };
 }
+
